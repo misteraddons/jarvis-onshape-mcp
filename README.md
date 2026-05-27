@@ -1,10 +1,11 @@
-# Jarvis Onshape MCP
+# Onshape MCP
 
-Claude Code plugin that lets Claude drive real Onshape CAD: sketches, extrudes,
-fillets, mates, parametric iteration via Variable Studios, custom FeatureScript
-features. Every mutating tool returns a structured truth: what changed, what
-warnings the regenerator raised, and hints for the next move. Multi-view PNG
-renders come back as image content so Claude can actually see the part.
+Standard MCP server that lets AI clients drive real Onshape CAD: sketches,
+extrudes, fillets, mates, parametric iteration via Variable Studios, and custom
+FeatureScript features. Every mutating tool returns a structured result: what
+changed, what warnings the regenerator raised, and hints for the next move.
+Multi-view PNG renders come back as image content so the client can inspect the
+part.
 
 Includes a vision-decomposition skill that walks Claude through reading an
 engineering reference image *before* building. See `RESEARCH.md` for the
@@ -53,7 +54,44 @@ benchmark data behind that workflow.
 - **Assembly.** Fastened, slider, revolute, cylindrical mates; face-coordinate
   systems; instance alignment; bounding-box interference checks.
 
-## Install
+## Install as a Generic MCP Server
+
+Clone the repo and install dependencies:
+
+```
+git clone https://github.com/misteraddons/jarvis-onshape-mcp
+cd jarvis-onshape-mcp
+uv sync
+```
+
+Create an Onshape API key pair at
+[dev-portal.onshape.com](https://dev-portal.onshape.com/), then configure your
+MCP client to launch:
+
+```
+uv --directory C:\path\to\jarvis-onshape-mcp run onshape-mcp
+```
+
+The process needs these environment variables:
+
+```
+ONSHAPE_API_KEY=...
+ONSHAPE_API_SECRET=...
+```
+
+Codex example:
+
+```toml
+[mcp_servers.onshape]
+command = "uv"
+args = ["--directory", "C:\\Users\\Robot\\Documents\\GitHub\\jarvis-onshape-mcp", "run", "onshape-mcp"]
+
+[mcp_servers.onshape.env]
+ONSHAPE_API_KEY = "..."
+ONSHAPE_API_SECRET = "..."
+```
+
+Claude Code plugin compatibility is still available:
 
 ```
 /plugin install github:ReshefElisha/jarvis-onshape-mcp
@@ -71,23 +109,24 @@ Both values are stored in the OS keychain and never written to disk in plaintext
 
 - [uv](https://docs.astral.sh/uv/) on your PATH (`brew install uv` or the
   official installer). The plugin launches its MCP server via `uv run`.
-- Claude Code desktop or CLI with plugin support.
+- An MCP client that supports stdio servers. Claude Code plugin support is only
+  required for the Claude-specific plugin install path.
 - An Onshape account.
 
 ## Quick start
 
-Once installed, restart Claude Code and try:
+Once installed, restart your MCP client and try:
 
 > "Create a new Onshape document, add a Part Studio, and build me a
 >  60×40×8 mm mounting plate with four ø4 mm holes 6 mm in from the corners."
 
-Claude will render the result, show you the bbox delta, and surface any
+The client can render the result, show you the bbox delta, and surface any
 regen warnings. If it takes a wrong direction on an extrude, the
 `BOOLEAN_SUBTRACT_NO_OP` hint will kick in and it'll self-correct.
 
 ## Protocol guide
 
-Two plugin skills auto-discovered by Claude Code:
+Two skill prompts are included:
 
 - `skills/onshape/SKILL.md` — **CAD build skill**. Loaded into every Onshape
   session. Covers units (bare numbers in mm), coordinate frames (Front is XZ
@@ -103,8 +142,7 @@ Two plugin skills auto-discovered by Claude Code:
   review before committing turns to the build. See "Recommended workflow"
   below.
 
-You can load either into any Claude session as a system prompt to get the
-same behavior outside the plugin context.
+You can load either into any MCP-capable agent session as instruction context.
 
 ## Recommended workflow
 
@@ -144,8 +182,7 @@ Roughly 60 tools across these groups:
 | Rendering | `render_part_studio_views`, `render_assembly_views`, `crop_image`, `load_local_image`, `compare_to_reference`, `extract_drawing_dimensions` |
 | Export | `export_part_studio`, `export_assembly` (STL / STEP / GLTF / …) |
 
-Full schemas are discoverable from Claude via `ToolSearch` — no separate
-docs to read.
+Full schemas are available through the MCP `list_tools` response.
 
 ## Known limitations
 
@@ -159,7 +196,7 @@ docs to read.
 ## Development
 
 ```
-git clone https://github.com/ReshefElisha/jarvis-onshape-mcp
+git clone https://github.com/misteraddons/jarvis-onshape-mcp
 cd jarvis-onshape-mcp
 uv sync
 export ONSHAPE_API_KEY=...
